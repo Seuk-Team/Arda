@@ -31,6 +31,7 @@ from app.db import Base, engine, pgvector_ready
 from app.errors import ErrorCode
 from app.logging_conf import setup_logging
 from app.security import APP_ENV
+from app.shared.health import health_response
 
 logger = setup_logging()
 
@@ -140,8 +141,9 @@ app.add_middleware(
 
 
 @app.get("/health", tags=["system"])
-def health():
-    return {"status": "ok"}
+async def health():
+    """바깥 감시용 — db·storage·llm 을 2초씩 확인, 하나라도 실패하면 503. 본문엔 ok/fail 만."""
+    return await health_response()
 
 
 @app.exception_handler(HTTPException)
