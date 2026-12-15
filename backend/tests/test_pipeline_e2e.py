@@ -273,5 +273,6 @@ class TestAppBoots:
 
     def test_health_open_and_api_guarded(self):
         with TestClient(fastapi_app, raise_server_exceptions=False) as client:
-            assert client.get("/health").status_code == 200
+            # 로그인 없이 열린다 — 결과(200/503)는 CI 에 없는 저장소·LLM 에 달려 test_health.py 가 본다
+            assert client.get("/health").status_code in (200, 503)
             assert client.get("/api/v1/applications").status_code in (401, 403)
