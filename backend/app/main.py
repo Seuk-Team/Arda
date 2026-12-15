@@ -142,7 +142,7 @@ app.add_middleware(
 
 @app.get("/health", tags=["system"])
 async def health():
-    """바깥 감시용 — db·storage·llm 을 2초씩 확인, 하나라도 실패하면 503. 본문엔 ok/fail 만."""
+    """바깥 감시용 — db·storage 를 2초씩 확인, 하나라도 실패하면 503. 본문엔 ok/fail 만."""
     return await health_response()
 
 

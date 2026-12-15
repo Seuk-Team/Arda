@@ -5,25 +5,20 @@
 
 - db: SELECT 1
 - storage: 이력서·영상 버킷 head_bucket (온프레미스는 SeaweedFS)
-- llm: 에이전트 채팅 백엔드(`AGENT_CHAT_BACKEND`, 기본 anthropic)에 닿는가 — 생성 없이 모델 목록·버전만 본다.
+- LLM(Anthropic) 은 안 본다: 포트폴리오로 AI 기능을 꺼 둔 채 두기로 했다(2026-12-15, 운영 키가 401) — 넣으면 늘 503.
 """
 
 from __future__ import annotations
 
 import asyncio
 import logging
-import os
 from collections.abc import Callable
 
-import anthropic
 import boto3
-import httpx
 from botocore.config import Config
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from app.agent.backends import DEFAULT_BACKEND
-from app.agent.backends.ollama_backend import DEFAULT_HOST as OLLAMA_DEFAULT_HOST
 from app.db import engine
 from app.shared import s3
 
@@ -52,16 +47,7 @@ def _storage() -> None:
     ).head_bucket(Bucket=s3.BUCKET)
 
 
-def _llm() -> None:
-    backend = os.getenv("AGENT_CHAT_BACKEND", "").strip().lower() or DEFAULT_BACKEND
-    if backend == "ollama":
-        host = (os.getenv("OLLAMA_HOST") or OLLAMA_DEFAULT_HOST).rstrip("/")
-        httpx.get(f"{host}/api/version", timeout=CHECK_TIMEOUT).raise_for_status()
-    else:  # 모델 목록은 과금되지 않는다
-        anthropic.Anthropic(timeout=CHECK_TIMEOUT, max_retries=0).models.list(limit=1)
-
-
-CHECKS: dict[str, Callable[[], None]] = {"db": _db, "storage": _storage, "llm": _llm}
+CHECKS: dict[str, Callable[[], None]] = {"db": _db, "storage": _storage}
 
 
 async def _run(name: str, check: Callable[[], None]) -> str:
