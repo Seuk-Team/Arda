@@ -52,10 +52,10 @@ def test_hang_times_out_and_checks_run_concurrently(monkeypatch):
     assert _body(resp)["checks"] == {"db": "fail", "storage": "fail", "llm": "ok"}
 
 
-def test_real_db_ok_and_unreachable_llm_fails(monkeypatch):
-    # db 는 CI 의 실제 Postgres, llm 은 닿지 않는 Ollama 주소
-    monkeypatch.setenv("AGENT_CHAT_BACKEND", "ollama")
-    monkeypatch.setenv("OLLAMA_HOST", "http://127.0.0.1:1")
-    resp = asyncio.run(health_response({"db": health._db, "llm": health._llm}))
+def test_real_db_ok_and_unreachable_storage_fails(monkeypatch):
+    # db 는 CI 의 실제 Postgres, storage 는 닿지 않는 주소
+    monkeypatch.setattr(health.s3, "ENDPOINT", "http://127.0.0.1:1")
+    monkeypatch.setattr(health.s3, "BUCKET", "health-test")
+    resp = asyncio.run(health_response())
     assert resp.status_code == 503
-    assert _body(resp)["checks"] == {"db": "ok", "llm": "fail"}
+    assert _body(resp)["checks"] == {"db": "ok", "storage": "fail"}  # llm 은 보지 않는다
